@@ -21,11 +21,16 @@ export abstract class BasePage {
    * Opens the page using the provided URL.
    * @throws Error if the pageUrl is not set.
    */
-  public async open() {
+  public async open(): Promise<void> {
     if (this.pageUrl) {
-      return await this.page.goto(this.pageUrl);
+      await this.page.goto(this.pageUrl);
+      await this.waitForPageLoad();
     } else {
       throw new Error("pageUrl is not set for " + this.constructor.name);
     }
+  }
+
+  async waitForPageLoad(): Promise<void> {
+    // This method should be overridden in the derived classes
   }
 }
