@@ -12,11 +12,13 @@ import * as moment from "moment";
 export function step(stepName?: string) {
   return function (target: Function, context: ClassMethodDecoratorContext) {
     return function replacementMethod(...args: any) {
+      let finalStepName = stepName;
       if (stepName) {
         const params = Object.assign({}, args);
-        stepName = render_template(stepName, params);
+        params.this = this;
+        finalStepName = render_template(stepName, params);
       }
-      const name = stepName || this.constructor.name + "." + (context.name as string);
+      const name = finalStepName || this.constructor.name + "." + (context.name as string);
       return test.step(name, async () => {
         return await target.call(this, ...args);
       });
