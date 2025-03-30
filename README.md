@@ -68,6 +68,12 @@ export abstract class AuthForm extends BaseComponent {
 }
 ```
 
+### Global State Manager
+
+Global state manager can be used to store and share data between different test runs. For example, you can make your
+UserManager to persist session cookie or API key for given user between different test runs and make use of it instead 
+of going through actual login flow (e.g. if it is fairly slow).
+
 # Credits
 
 * Dmitry Berezovsky (@corvis) - author and main maintainer

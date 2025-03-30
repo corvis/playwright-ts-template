@@ -1,5 +1,7 @@
 import { readObjectListFromYaml } from "@common/data";
 import { Page } from "playwright";
+import { GlobalStateManager, NoopGlobalStateManager } from "@common/global-state";
+import { test } from "@common/base";
 
 /**
  * Enum representing user roles.
@@ -46,18 +48,29 @@ export class UserManager implements LoginLogoutController {
   private readonly page: Page;
   private readonly users: UserInfo[];
   private readonly loginLogoutController?: LoginLogoutController;
+  private readonly globalStateManager: GlobalStateManager;
+
+  private static readonly SESSION_CACHE_KEY_NAME = "session_cache";
+  private static readonly SESSION_COOKIE_NAME = "sessionid";
 
   /**
    * Constructs a new UserManager.
    * @param page - The Playwright page instance.
    * @param loginLogoutController - The login and logout controller.
    * @param envName - The environment name (optional).
+   * @param globalStateManager - The global state manager (optional).
    */
-  constructor(page: Page, loginLogoutController?: LoginLogoutController | null, envName?: string) {
+  constructor(
+    page: Page,
+    loginLogoutController?: LoginLogoutController | null,
+    envName?: string,
+    globalStateManager?: GlobalStateManager | null,
+  ) {
     this.envName = envName;
     this.users = readObjectListFromYaml<UserInfo>("credentials.yaml", this.envName);
     this.page = page;
     this.loginLogoutController = loginLogoutController;
+    this.globalStateManager = globalStateManager || new NoopGlobalStateManager();
   }
 
   /**
@@ -126,7 +139,35 @@ export class UserManager implements LoginLogoutController {
     if (!this.loginLogoutController) {
       throw new Error("LoginLogoutController is not set");
     }
+    // You can use global state manager here to retrieve the session cookie from cache instead of logging in
+    let sessionCache = await this.globalStateManager.get<Record<string, object>>(
+      UserManager.SESSION_CACHE_KEY_NAME,
+      {},
+    );
+    if (sessionCache[user.username]) {
+      // Restore the session from the cache
+      await test.step(`Restore the session for ${user.username} from the cache`, async () => {
+        // @ts-ignore
+        await this.page.context().addCookies([sessionCache[user.username]]);
+        // Here you should open the page your application redirects to after login
+        // E.g. await new DashboardPage(this.page).open();
+      });
+      return;
+    }
+    // Login the user
     await this.loginLogoutController.login(user);
+    // Persist the session in the cache
+    const cookies = await this.page.context().cookies();
+    const sessionCookie = cookies.find(c => c.name === UserManager.SESSION_COOKIE_NAME);
+    if (sessionCookie) {
+      sessionCache = await this.globalStateManager.get<Record<string, object>>(
+        UserManager.SESSION_CACHE_KEY_NAME,
+        {},
+        true,
+      );
+      sessionCache[user.username] = sessionCookie;
+      await this.globalStateManager.set(UserManager.SESSION_CACHE_KEY_NAME, sessionCache);
+    }
   }
 
   /**
@@ -139,5 +180,6 @@ export class UserManager implements LoginLogoutController {
       throw new Error("LoginLogoutController is not set");
     }
     await this.loginLogoutController.logout();
+    await this.globalStateManager.set(UserManager.SESSION_CACHE_KEY_NAME, {});
   }
 }

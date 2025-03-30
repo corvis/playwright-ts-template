@@ -7,3 +7,5 @@ tests-out/
 .idea/
 .env
 notes.txt
+.global-state.json
+tmp/
