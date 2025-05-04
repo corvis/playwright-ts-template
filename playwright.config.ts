@@ -2,10 +2,18 @@ import { defineConfig, devices, PlaywrightTestConfig } from "@playwright/test";
 import * as dotenv from 'dotenv';
 import * as path from 'path';
 import * as env from 'env-var';
+import { ApplicationConfig } from '@common/config';
 
 dotenv.config({ path: path.resolve(__dirname, '.env') });
 
 const isCI = env.get("CI").asBool();
+
+export const applicationConfig: ApplicationConfig = {
+  emailClient: {
+    provider: env.get("EMAIL_CLIENT").default("").asString(),
+    serverUrl: env.get("EMAIL_CLIENT_SERVER_URL").asString(),
+  }
+}
 
 const defaultUseOptions: PlaywrightTestConfig["use"] = {
   // Emulates the user locale.

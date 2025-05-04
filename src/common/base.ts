@@ -8,6 +8,9 @@ import {
   InMemoryGlobalStateManager,
   NoopGlobalStateManager,
 } from "@common/global-state";
+import { EmailClient, EmailClientFactory } from "@common/emailMetadata";
+import { ApplicationConfig } from "@common/config";
+import { applicationConfig } from "../../playwright.config";
 
 /**
  * Interface representing environment information.
@@ -23,6 +26,7 @@ interface EnvInfo {
  */
 type EnvironmentAwareFixture = {
   envInfo: EnvInfo;
+  appConfig: ApplicationConfig;
 };
 
 /**
@@ -32,8 +36,12 @@ type UserManagerAwareFixture = {
   userManager: UserManager;
 };
 
-type GlobalstateAwareFixture = {
+type GlobalStateAwareFixture = {
   globalStateManager: GlobalStateManager;
+};
+
+type EmailClientAwareFixture = {
+  emailClient: EmailClient;
 };
 
 /**
@@ -48,9 +56,12 @@ export const envAwareTest = base.extend<EnvironmentAwareFixture>({
     } as EnvInfo;
     await use(e);
   },
+  appConfig: async ({}, use, testInfo) => {
+    return use(applicationConfig);
+  },
 });
 
-export const globalStateManagerAwareTest = envAwareTest.extend<GlobalstateAwareFixture>({
+export const globalStateManagerAwareTest = envAwareTest.extend<GlobalStateAwareFixture>({
   globalStateManager: async ({}, use) => {
     let gsm: GlobalStateManager = new NoopGlobalStateManager();
     if (process.env.GLOBAL_STATE_MANAGER === "file") {
@@ -79,4 +90,11 @@ export const userManagerAwareTest = globalStateManagerAwareTest.extend<UserManag
   },
 });
 
-export const test = mergeTests(userManagerAwareTest);
+export const emailClientAwareTest = envAwareTest.extend<EmailClientAwareFixture>({
+  emailClient: async ({ appConfig }, use) => {
+    const emailClient = await EmailClientFactory.createEmailClient(appConfig.emailClient);
+    await use(emailClient);
+  },
+});
+
+export const test = mergeTests(userManagerAwareTest, emailClientAwareTest);

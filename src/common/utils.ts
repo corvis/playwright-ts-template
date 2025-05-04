@@ -2,6 +2,7 @@ import { test } from "playwright/test";
 import * as Mustache from "mustache";
 import * as moment from "moment";
 import * as env from "env-var";
+import { Class } from "@common/types";
 
 const loggerLogSteps = env.get("LOGGER_LOG_STEPS").default("false").asBool();
 
@@ -72,5 +73,28 @@ export function ensureDate(date: Date | string, format?: string): Date {
     return date;
   } else {
     return format ? moment(date, format).toDate() : new Date(date);
+  }
+}
+
+/**
+ * Loads a class from a module using its qualified path.
+ * @param path - The qualified path to the class, e.g. "./path/to/module.ClassName".
+ */
+export async function getClassByPath<T>(path: string): Promise<Class<T>> {
+  const lastDot = path.lastIndexOf(".");
+  if (lastDot === -1) {
+    throw new Error(`Invalid qualified path "${path}". Expected format: "./path/to/module.ClassName"`);
+  }
+  const modulePath = path.slice(0, lastDot);
+  const className = path.slice(lastDot + 1);
+  try {
+    const module = await require(modulePath);
+    const ServiceClass = module[className];
+    if (!ServiceClass) {
+      throw new Error(`Class "${className}" not found in module "${modulePath}".`);
+    }
+    return ServiceClass;
+  } catch (err) {
+    throw new Error(`Failed to load service "${path}": ${(err as Error).message}`);
   }
 }
