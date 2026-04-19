@@ -1,6 +1,9 @@
 import { test } from "playwright/test";
 import * as Mustache from "mustache";
 import * as moment from "moment";
+import * as env from "env-var";
+
+const loggerLogSteps = env.get("LOGGER_LOG_STEPS").default("false").asBool();
 
 /**
  * Decorator function to wrap a method in a Playwright test step.
@@ -11,14 +14,21 @@ import * as moment from "moment";
  */
 export function step(stepName?: string) {
   return function (target: Function, context: ClassMethodDecoratorContext) {
-    return function replacementMethod(...args: any) {
+    return function replacementMethod(...args: any): any {
       let finalStepName = stepName;
       if (stepName) {
         const params = Object.assign({}, args);
         params.this = this;
-        finalStepName = render_template(stepName, params);
+        finalStepName = renderTemplate(stepName, params);
       }
-      const name = finalStepName || this.constructor.name + "." + (context.name as string);
+      let name = (finalStepName || this.constructor.name + "." + (context.name as string)).trim();
+      const stepPrefix = this?.stepLoggerPrefix || this?.stepPrefix;
+      if (name && stepPrefix) {
+        name = `[${stepPrefix}] ${name}`;
+      }
+      if (this?.logger && this?.logger?.log && loggerLogSteps) {
+        this?.logger.log(`Step: ${name}`);
+      }
       return test.step(name, async () => {
         return await target.call(this, ...args);
       });
@@ -47,7 +57,7 @@ export function generateRandomString(length: number): string {
  * @param data - The data to render the template with.
  * @returns The rendered template.
  */
-export function render_template(template: string, data: object): string {
+export function renderTemplate(template: string, data: object): string {
   return Mustache.render(template, data);
 }
 
