@@ -2,6 +2,7 @@ import { Locator, Page } from "playwright";
 import { BasePage } from "../common/page";
 import { step } from "../common/utils";
 import { ProductsGrid } from "../components/product";
+import { expect } from "playwright/test";
 
 abstract class BaseProductListPage extends BasePage {
   readonly categoriesContainer: Locator;
@@ -36,6 +37,10 @@ export class HomePage extends BaseProductListPage {
   public constructor(page: Page) {
     super(page, "/");
     this.recommendedItems = new ProductsGrid(this.page.locator(".recommended_items"), this.page);
+  }
+
+  async waitForPageLoad(): Promise<void> {
+    return await expect(this.brandsContainer).toBeVisible();
   }
 }
 

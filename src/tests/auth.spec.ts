@@ -2,7 +2,7 @@ import { test } from "@common/base";
 import { AuthPage } from "../pages/auth";
 import { TestCase, readTestCasesFromYaml } from "@common/data";
 import { SignupFormData } from "../components/auth";
-import { generateRandomString, render_template } from "@common/utils";
+import { generateRandomString, renderTemplate } from "@common/utils";
 
 interface SignupExpectedResult {
   success: boolean;
@@ -29,7 +29,7 @@ test.describe("Registration", async () => {
     for (let tc of testCases) {
       test(`${tc.id}: ${tc.name}`, async ({ envInfo }) => {
         const randomStr = generateRandomString(5);
-        const email = render_template(tc.input.email, { suffix: randomStr });
+        const email = renderTemplate(tc.input.email, { suffix: randomStr });
         try {
           const form2 = await authPage.signupForm.signup(`User ${envInfo.testRunIdShort}`, email);
           await form2.createAccount(tc.input);

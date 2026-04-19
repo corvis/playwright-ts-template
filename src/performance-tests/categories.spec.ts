@@ -1,5 +1,5 @@
 import { expect } from "playwright/test";
-import { HomePage } from "../../pages/products";
+import { HomePage } from "../pages/products";
 import { readObjectListFromYaml } from "@common/data";
 import { performanceTest } from "@common/performance";
 
@@ -10,18 +10,10 @@ interface CategoryTestCase {
 }
 
 performanceTest.describe("Home Page", async () => {
-  performanceTest("Open Home Page", async ({ page, performance }) => {
-    const SAMPLE_NAME = "Open Home Page";
-    const homePage = new HomePage(page);
-    performance.sampleStart(SAMPLE_NAME);
-    await homePage.open();
-    await expect(homePage.brandsContainer).toBeVisible();
-    performance.sampleEnd(SAMPLE_NAME);
-  });
+  const EXPECTED_THRESHOLD_MS = 2000;
 
   performanceTest.describe("Open Category Pages", async () => {
     let homePage: HomePage;
-    const SAMPLE_NAME = "Open Category";
 
     performanceTest.beforeAll(async ({ browser, envInfo }) => {
       homePage = new HomePage(await browser.newPage());
@@ -33,12 +25,10 @@ performanceTest.describe("Home Page", async () => {
       const testName = `Open '${c.category} -> ${c.subcategory}' category`;
       performanceTest(testName, async ({ performance }) => {
         await homePage.open();
-        performance.sampleStart(SAMPLE_NAME);
-        performance.sampleStart(testName);
+        performance.startMeasurement();
         await homePage.selectSubcategory(c.category, c.subcategory);
         await expect(homePage.mainTitle).toHaveText(c.pageTitle);
-        performance.sampleEnd(SAMPLE_NAME);
-        performance.sampleEnd(testName);
+        performance.endMeasurementAndAssert(EXPECTED_THRESHOLD_MS);
       });
     }
   });
