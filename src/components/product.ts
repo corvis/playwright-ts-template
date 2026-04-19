@@ -66,7 +66,6 @@ export class ProductsGrid extends BaseComponent {
 
   constructor(root: Locator, page: Page) {
     super(root, page);
-    this.root.locator(".product-image-wrapper").all();
   }
 
   async load() {
