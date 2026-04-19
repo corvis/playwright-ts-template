@@ -4,17 +4,21 @@
   "description": "Sandbox for playing around with playwright",
   "main": "index.js",
   "scripts": {
-    "clean": "rimraf ./outputs ./report ./performance-report",
-    "test": "npx playwright test",
-    "test:smoke": "npx playwright test --grep @smoke",
-    "headless": "npx playwright test",
-    "headed": "npx playwright test --headed --workers 1",
+    "clean": "npx rimraf ./outputs ./report ./performance-report ./report-standard",
+    "test": "npx playwright test --project=\"Functional Tests\"",
+    "test:smoke": "npx playwright test --project=\"Functional Tests\" --grep @smoke",
+    "test:performance": "npx rimraf ./performance-report && npx playwright test --project=\"Performance Tests\" --workers 1",
+    "headless": "npx playwright test --project=\"Functional Tests\"",
+    "headed": "npx playwright test --project=\"Functional Tests\" --headed --workers 1",
     "ui": "npx playwright test --ui",
-    "parallel": "npx playwright test --workers 4",
+    "ui-headed": "npx playwright test --ui --headed",
+    "parallel": "npx playwright test --project=\"Functional Tests\" --workers 4",
     "lint": "eslint \"src/**/*.ts\"",
-    "fix": "eslint --fix \"src/**/*.ts\"",
+    "lint:fix": "eslint --fix \"src/**/*.ts\"",
+    "report": "npx monocart show-report report/index.html",
     "format": "prettier --write 'src/**/*.ts' 'src/**/*.yaml'",
-    "postinstall": "playwright install chromium firefox"
+    "postinstall": "husky && playwright install chromium firefox",
+    "setup": "husky"
   },
   "license": "MIT",
   "author": {
@@ -23,6 +27,15 @@
   "homepage": "https://github.com/corvis/playwright-ts-template",
   "engines": {
     "node": ">=18.0.0"
+  },
+  "lint-staged": {
+    "src/**/*.{js,ts,tsx}": [
+      "eslint --fix",
+      "prettier --write"
+    ],
+    "src/**/*.yaml": [
+      "prettier --write"
+    ]
   },
   "devDependencies": {
     "@playwright/test": "^1.49.1",
@@ -45,8 +58,9 @@
     "csv-parse": "^5.6.0",
     "dotenv": "^16.4.7",
     "env-var": "^7.5.0",
-    "js-yaml": "^4.1.0",
+    "js-yaml": "^4.1.1",
     "moment": "^2.30.1",
+    "monocart-reporter": "^2.10.0",
     "mustache": "^4.2.0",
     "playwright": "^1.49.1",
     "playwright-performance": "^2.0.4",
