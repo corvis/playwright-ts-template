@@ -1,4 +1,4 @@
-# QA Automation Example Project (Playwrite + TypeScript)
+# QA Automation Example Project (Playwright + TypeScript)
 
 This project is designed as an example for QA automation engineers. It demonstrates the structure of a typical 
 automation project, provides common utility functions, and showcases best practices and patterns for writing automated 
